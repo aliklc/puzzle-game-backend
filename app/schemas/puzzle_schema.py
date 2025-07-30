@@ -1,6 +1,7 @@
+# schemas/puzzle_schema.py
 import datetime
 from pydantic import BaseModel
-from typing import Any, Optional
+from typing import Any
 
 class PuzzleCreate(BaseModel):
     title: Any
@@ -11,7 +12,7 @@ class PuzzleCreate(BaseModel):
 
 class PuzzleResponse(PuzzleCreate):
     id: int
-    created_at: datetime
+    created_at: datetime.datetime
 
     model_config = {
         "from_attributes": True,

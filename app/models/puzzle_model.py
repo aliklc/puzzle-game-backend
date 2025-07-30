@@ -1,3 +1,4 @@
+# models/puzzle_model.py
 from sqlalchemy import Column, Integer, String, JSON, Text, TIMESTAMP
 from sqlalchemy.sql import func
 from app.database import Base
