@@ -4,7 +4,7 @@ from jose import jwt, JWTError
 import os
 
 ALGORITHM = "RS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 10
+ACCESS_TOKEN_EXPIRE_MINUTES = 1
 REFRESH_TOKEN_EXPIRE_DAYS = 1
 
 with open(os.getenv("PRIVATE_KEY_PATH"), "r") as f:

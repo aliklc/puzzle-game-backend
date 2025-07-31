@@ -6,6 +6,8 @@ from fastapi.security import OAuth2PasswordRequestForm
 from app.models.user_model import User, RefreshToken
 from app.utils.security import hash_password, verify_password
 from app.utils.jwt_token import (
+    ACCESS_TOKEN_EXPIRE_MINUTES,
+    REFRESH_TOKEN_EXPIRE_DAYS,
     create_access_token,
     create_refresh_token,
     verify_refresh_token
@@ -63,9 +65,9 @@ class AuthController:
             key="access_token",
             value=access_token,
             httponly=True,
-            secure=True,  # Üretimde HTTPS kullanıyorsanız True olmalı
+            secure=False,  # Üretimde HTTPS kullanıyorsanız True olmalı
             samesite="Lax", # CSRF koruması için önerilen ayar
-            max_age=900,  # 15 dakika (ACCESS_TOKEN_EXPIRE_MINUTES * 60 saniye)
+            max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60,
             path="/" # Cookie'nin geçerli olacağı yol
         )
         # Refresh token'ı HTTP-Only cookie olarak ayarla
@@ -73,9 +75,9 @@ class AuthController:
             key="refresh_token",
             value=refresh_token,
             httponly=True,
-            secure=True, # Üretimde HTTPS kullanıyorsanız True olmalı
+            secure=False, # Üretimde HTTPS kullanıyorsanız True olmalı
             samesite="Lax",
-            max_age=86400 * 1, # 1 gün (REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60 saniye)
+            max_age=REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60, # 1 gün (REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60 saniye)
             path="/"
         )
 
@@ -117,9 +119,9 @@ class AuthController:
             key="access_token",
             value=new_access_token,
             httponly=True,
-            secure=True,
+            secure=False,
             samesite="Lax",
-            max_age=900,
+            max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60,
             path="/"
         )
         # Yeni refresh token'ı HTTP-Only cookie olarak ayarla
@@ -127,9 +129,9 @@ class AuthController:
             key="refresh_token",
             value=new_refresh_token,
             httponly=True,
-            secure=True,
+            secure=False,
             samesite="Lax",
-            max_age=86400 * 1,
+            max_age=REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60,
             path="/"
         )
 

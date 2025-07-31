@@ -15,7 +15,8 @@ class AuthMiddleware(BaseHTTPMiddleware):
             response = await call_next(request)
             return response
 
-        access_token: str = request.cookies.get("access_token") # Cookie'den access_token'ı al
+        access_token = request.cookies.get("access_token") or request.headers.get("Authorization", "").replace("Bearer ", "")
+        print(f"[AuthMiddleware] access_token: {access_token}")
 
         if access_token: # Access token varsa
             try:

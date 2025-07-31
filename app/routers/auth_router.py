@@ -1,5 +1,5 @@
 # routers/auth_router.py
-from fastapi import APIRouter, Depends, status, Response # Response'u ekledik
+from fastapi import APIRouter, Depends, HTTPException, Request, status, Response # Response'u ekledik
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
@@ -24,10 +24,15 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
     return controller.login(form_data, response) # controller'a response'u geçirin
 
 @router.post("/refresh-token", tags=["auth"])
-# response: Response = Depends() yerine response: Response olarak değiştirdik
-def refresh_access_token(data: TokenRefreshRequest, db: Session = Depends(get_db), response: Response = None): # FastAPI otomatik enjekte edecektir
+def refresh_access_token(request: Request, response: Response, db: Session = Depends(get_db)):
+    refresh_token = request.cookies.get("refresh_token")
+    print("🍪 Refresh token:", refresh_token)
+    if not refresh_token:
+        raise HTTPException(status_code=401, detail="Refresh token missing")
+
     controller = AuthController(db)
-    return controller.refresh_access_token(data.refresh_token, response) # controller'a response'u geçirin
+    return controller.refresh_access_token(refresh_token, response)
+
 
 @router.post("/logout", tags=["auth"])
 def logout(response: Response = None): # FastAPI otomatik enjekte edecektir

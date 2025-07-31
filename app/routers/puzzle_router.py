@@ -23,11 +23,18 @@ def get_puzzle_controller(db: Session = Depends(get_db)) -> PuzzleController:
 # bunu alacak fonksiyon:
 def get_current_user(request: Request, db: Session = Depends(get_db)):
     if not request.state.user:
-        raise HTTPException(...)
+        # Uygun status_code ve mesaj ver
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication credentials were not provided"
+        )
     user_id = request.state.user.id
     user = db.query(User).options(joinedload(User.roles)).filter(User.id == user_id).first()
     if not user:
-        raise HTTPException(...)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User not found"
+        )
     return user
 
 @router.post("/", response_model=PuzzleResponse)
@@ -47,8 +54,12 @@ def list_puzzles_route(
     current_user=Depends(get_current_user),
     controller: PuzzleController = Depends(get_puzzle_controller)
 ):
-    # Normal kullanıcıların da puzzle listeleyebilmesini istiyorsan buraya izin ver
-    return controller.list_puzzles()
+    try:
+        return controller.list_puzzles()
+    except Exception as e:
+        import traceback
+        print(traceback.format_exc())
+        raise HTTPException(status_code=500, detail="Internal Server Error")
 
 @router.get("/{puzzle_id}", response_model=PuzzleResponse)
 def get_puzzle_by_id_route(
