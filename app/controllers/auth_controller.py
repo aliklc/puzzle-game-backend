@@ -1,4 +1,6 @@
-from fastapi import HTTPException, status
+# controller/auth_controller.py
+
+from fastapi import HTTPException, status, Response # Response'u ekledik!
 from sqlalchemy.orm import Session
 from fastapi.security import OAuth2PasswordRequestForm
 from app.models.user_model import User, RefreshToken
@@ -37,15 +39,18 @@ class AuthController:
             "email": new_user.email
         }
 
-    def login(self, form_data: OAuth2PasswordRequestForm):
+    # 'response: Response' parametresini ekliyoruz
+    def login(self, form_data: OAuth2PasswordRequestForm, response: Response):
         user = self.db.query(User).filter(User.username == form_data.username).first()
         if not user or not verify_password(form_data.password, user.password):
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
 
+        # Mevcut tüm refresh token'ları iptal et (güvenlik için iyi bir uygulama)
         self.db.query(RefreshToken).filter(
             RefreshToken.user_id == user.id,
             RefreshToken.revoked == False
         ).update({RefreshToken.revoked: True})
+        self.db.commit() # Güncelleme sonrası commit yapın
 
         access_token = create_access_token(data={"sub": user.username})
         refresh_token = create_refresh_token(data={"sub": user.username})
@@ -53,13 +58,33 @@ class AuthController:
         self.db.add(RefreshToken(token=refresh_token, user_id=user.id))
         self.db.commit()
 
-        return {
-            "access_token": access_token,
-            "refresh_token": refresh_token,
-            "token_type": "bearer"
-        }
+        # Access token'ı HTTP-Only cookie olarak ayarla
+        response.set_cookie(
+            key="access_token",
+            value=access_token,
+            httponly=True,
+            secure=True,  # Üretimde HTTPS kullanıyorsanız True olmalı
+            samesite="Lax", # CSRF koruması için önerilen ayar
+            max_age=900,  # 15 dakika (ACCESS_TOKEN_EXPIRE_MINUTES * 60 saniye)
+            path="/" # Cookie'nin geçerli olacağı yol
+        )
+        # Refresh token'ı HTTP-Only cookie olarak ayarla
+        response.set_cookie(
+            key="refresh_token",
+            value=refresh_token,
+            httponly=True,
+            secure=True, # Üretimde HTTPS kullanıyorsanız True olmalı
+            samesite="Lax",
+            max_age=86400 * 1, # 1 gün (REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60 saniye)
+            path="/"
+        )
 
-    def refresh_access_token(self, refresh_token: str):
+        # Yanıt body'sinde token'ları göndermeye gerek kalmaz.
+        # Bu, token'ların tarayıcının JS tarafından erişilememesini sağlar.
+        return {"message": "Login successful"}
+
+    # 'response: Response' parametresini ekliyoruz
+    def refresh_access_token(self, refresh_token: str, response: Response):
         payload = verify_refresh_token(refresh_token)
         if not payload:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token")
@@ -75,17 +100,38 @@ class AuthController:
         if not user:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
+        # Eski refresh token'ı iptal et
         token_in_db.revoked = True
         self.db.add(token_in_db)
 
-        new_refresh_token = create_refresh_token(data={"sub": user.username})
-        self.db.add(RefreshToken(token=new_refresh_token, user_id=user.id))
-
+        # Yeni access ve refresh token'lar oluştur
         new_access_token = create_access_token(data={"sub": user.username})
+        new_refresh_token = create_refresh_token(data={"sub": user.username})
+
+        # Yeni refresh token'ı veritabanına kaydet
+        self.db.add(RefreshToken(token=new_refresh_token, user_id=user.id))
         self.db.commit()
 
-        return {
-            "access_token": new_access_token,
-            "refresh_token": new_refresh_token,
-            "token_type": "bearer"
-        }
+        # Yeni access token'ı HTTP-Only cookie olarak ayarla
+        response.set_cookie(
+            key="access_token",
+            value=new_access_token,
+            httponly=True,
+            secure=True,
+            samesite="Lax",
+            max_age=900,
+            path="/"
+        )
+        # Yeni refresh token'ı HTTP-Only cookie olarak ayarla
+        response.set_cookie(
+            key="refresh_token",
+            value=new_refresh_token,
+            httponly=True,
+            secure=True,
+            samesite="Lax",
+            max_age=86400 * 1,
+            path="/"
+        )
+
+        # Yanıt body'sinde token'ları göndermeye gerek kalmaz.
+        return {"message": "Tokens refreshed successfully"}

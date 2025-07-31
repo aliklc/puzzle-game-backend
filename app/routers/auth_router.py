@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, status
+# routers/auth_router.py
+from fastapi import APIRouter, Depends, status, Response # Response'u ekledik
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
@@ -17,11 +18,20 @@ def signup(user_create: UserCreate, db: Session = Depends(get_db)):
     return controller.signup(user_create)
 
 @router.post("/login", tags=["auth"])
-def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+# response: Response = Depends() yerine response: Response olarak değiştirdik
+def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db), response: Response = None): # FastAPI otomatik enjekte edecektir
     controller = AuthController(db)
-    return controller.login(form_data)
+    return controller.login(form_data, response) # controller'a response'u geçirin
 
 @router.post("/refresh-token", tags=["auth"])
-def refresh_access_token(data: TokenRefreshRequest, db: Session = Depends(get_db)):
+# response: Response = Depends() yerine response: Response olarak değiştirdik
+def refresh_access_token(data: TokenRefreshRequest, db: Session = Depends(get_db), response: Response = None): # FastAPI otomatik enjekte edecektir
     controller = AuthController(db)
-    return controller.refresh_access_token(data.refresh_token)
+    return controller.refresh_access_token(data.refresh_token, response) # controller'a response'u geçirin
+
+@router.post("/logout", tags=["auth"])
+def logout(response: Response = None): # FastAPI otomatik enjekte edecektir
+    # Frontend'den token almamıza gerek yok, sadece cookie'leri temizle
+    response.delete_cookie(key="access_token", path="/")
+    response.delete_cookie(key="refresh_token", path="/")
+    return {"message": "Successfully logged out"}
