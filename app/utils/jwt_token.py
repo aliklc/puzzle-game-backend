@@ -1,5 +1,6 @@
 # utils/jwt_token.py
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+import uuid
 from jose import jwt, JWTError
 import os
 
@@ -21,9 +22,14 @@ def create_access_token(data: dict):
 
 def create_refresh_token(data: dict):
     to_encode = data.copy()
-    expire = datetime.utcnow() + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
-    to_encode.update({"exp": expire, "type": "refresh"})
-    return jwt.encode(to_encode, PRIVATE_KEY, algorithm=ALGORITHM)
+    expire = datetime.now(timezone.utc) + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
+    to_encode.update({
+        "exp": expire,
+        "type": "refresh",
+        "jti": str(uuid.uuid4()) # Benzersiz bir ID ekle
+    })
+    encoded_jwt = jwt.encode(to_encode, PRIVATE_KEY, algorithm=ALGORITHM)
+    return encoded_jwt
 
 def verify_token(token: str):
     try:

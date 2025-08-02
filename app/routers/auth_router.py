@@ -9,8 +9,6 @@ from app.schemas.user_schema import UserCreate
 
 router = APIRouter()
 
-class TokenRefreshRequest(BaseModel):
-    refresh_token: str
 
 @router.post("/signup", status_code=status.HTTP_201_CREATED, tags=["auth"])
 def signup(user_create: UserCreate, db: Session = Depends(get_db)):
@@ -19,7 +17,7 @@ def signup(user_create: UserCreate, db: Session = Depends(get_db)):
 
 @router.post("/login", tags=["auth"])
 # response: Response = Depends() yerine response: Response olarak değiştirdik
-def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db), response: Response = None): # FastAPI otomatik enjekte edecektir
+def login(response: Response, form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)): # FastAPI otomatik enjekte edecektir
     controller = AuthController(db)
     return controller.login(form_data, response) # controller'a response'u geçirin
 
@@ -35,7 +33,7 @@ def refresh_access_token(request: Request, response: Response, db: Session = Dep
 
 
 @router.post("/logout", tags=["auth"])
-def logout(response: Response = None): # FastAPI otomatik enjekte edecektir
+def logout(response: Response): # FastAPI otomatik enjekte edecektir
     # Frontend'den token almamıza gerek yok, sadece cookie'leri temizle
     response.delete_cookie(key="access_token", path="/")
     response.delete_cookie(key="refresh_token", path="/")

@@ -3,7 +3,7 @@
 from fastapi import HTTPException, status, Response # Response'u ekledik!
 from sqlalchemy.orm import Session
 from fastapi.security import OAuth2PasswordRequestForm
-from app.models.user_model import User, RefreshToken
+from app.models.user_model import Role, User, RefreshToken
 from app.utils.security import hash_password, verify_password
 from app.utils.jwt_token import (
     ACCESS_TOKEN_EXPIRE_MINUTES,
@@ -34,6 +34,18 @@ class AuthController:
         self.db.add(new_user)
         self.db.commit()
         self.db.refresh(new_user)
+        
+        # 👇 Burada user rolünü ata
+        user_role = self.db.query(Role).filter(Role.name == "user").first()
+        if not user_role:
+            # Rol yoksa oluştur
+            user_role = Role(name="user")
+            self.db.add(user_role)
+            self.db.commit()
+            self.db.refresh(user_role)
+
+        new_user.roles.append(user_role)
+        self.db.commit()
 
         return {
             "id": new_user.id,
@@ -85,7 +97,6 @@ class AuthController:
         # Bu, token'ların tarayıcının JS tarafından erişilememesini sağlar.
         return {"message": "Login successful"}
 
-    # 'response: Response' parametresini ekliyoruz
     def refresh_access_token(self, refresh_token: str, response: Response):
         payload = verify_refresh_token(refresh_token)
         if not payload:
@@ -102,19 +113,20 @@ class AuthController:
         if not user:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
-        # Eski refresh token'ı iptal et
+        # Eski token iptal et
         token_in_db.revoked = True
-        self.db.add(token_in_db)
 
-        # Yeni access ve refresh token'lar oluştur
+        # Yeni token oluştur
         new_access_token = create_access_token(data={"sub": user.username})
         new_refresh_token = create_refresh_token(data={"sub": user.username})
 
-        # Yeni refresh token'ı veritabanına kaydet
+        # Yeni refresh token DB'ye ekle
         self.db.add(RefreshToken(token=new_refresh_token, user_id=user.id))
+
+        # Tüm değişiklikleri tek commit ile kaydet
         self.db.commit()
 
-        # Yeni access token'ı HTTP-Only cookie olarak ayarla
+        # Cookie ayarla
         response.set_cookie(
             key="access_token",
             value=new_access_token,
@@ -124,7 +136,6 @@ class AuthController:
             max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60,
             path="/"
         )
-        # Yeni refresh token'ı HTTP-Only cookie olarak ayarla
         response.set_cookie(
             key="refresh_token",
             value=new_refresh_token,
@@ -135,5 +146,5 @@ class AuthController:
             path="/"
         )
 
-        # Yanıt body'sinde token'ları göndermeye gerek kalmaz.
         return {"message": "Tokens refreshed successfully"}
+

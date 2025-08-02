@@ -1,4 +1,5 @@
 # auth_middleware.py
+from sqlalchemy.orm import joinedload
 from starlette.middleware.base import BaseHTTPMiddleware
 from fastapi import HTTPException, Request # Request'i ekledik!
 from starlette.status import HTTP_401_UNAUTHORIZED
@@ -26,7 +27,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
                     raise HTTPException(status_code=HTTP_401_UNAUTHORIZED, detail="Invalid or expired token")
 
                 db = SessionLocal()
-                user = db.query(User).filter(User.username == payload.get("sub")).first()
+                user = db.query(User).options(joinedload(User.roles)).filter(User.username == payload.get("sub")).first()
                 db.close()
 
                 if not user:
