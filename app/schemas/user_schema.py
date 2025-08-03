@@ -1,6 +1,7 @@
 # app/schemas/user_schema.py
 
 from pydantic import BaseModel, EmailStr, Field
+from typing import List
 
 class UserCreate(BaseModel):
     
@@ -21,3 +22,8 @@ class UserCreate(BaseModel):
 
     class Config:
         from_attributes = True
+        
+class UserResponse(BaseModel):
+    id: int
+    username: str
+    roles: List[str]
