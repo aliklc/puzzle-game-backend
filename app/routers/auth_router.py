@@ -16,10 +16,9 @@ def signup(user_create: UserCreate, db: Session = Depends(get_db)):
     return controller.signup(user_create)
 
 @router.post("/login", tags=["auth"])
-# response: Response = Depends() yerine response: Response olarak değiştirdik
 def login(response: Response, form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)): # FastAPI otomatik enjekte edecektir
     controller = AuthController(db)
-    return controller.login(form_data, response) # controller'a response'u geçirin
+    return controller.login(form_data, response)
 
 @router.get("/me", tags=["auth"])
 def get_me(request: Request):
@@ -45,8 +44,7 @@ def refresh_access_token(request: Request, response: Response, db: Session = Dep
 
 
 @router.post("/logout", tags=["auth"])
-def logout(response: Response): # FastAPI otomatik enjekte edecektir
-    # Frontend'den token almamıza gerek yok, sadece cookie'leri temizle
+def logout(response: Response):
     response.delete_cookie(key="access_token", path="/")
     response.delete_cookie(key="refresh_token", path="/")
     return {"message": "Successfully logged out"}
