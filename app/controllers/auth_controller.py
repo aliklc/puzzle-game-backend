@@ -66,8 +66,8 @@ class AuthController:
         ).update({RefreshToken.revoked: True})
         self.db.commit() # Güncelleme sonrası commit yapın
 
-        access_token = create_access_token(data={"sub": user.username})
-        refresh_token = create_refresh_token(data={"sub": user.username})
+        access_token = create_access_token(data={"sub": user.username, "user_id": user.id})
+        refresh_token = create_refresh_token(data={"sub": user.username, "user_id": user.id})
 
         self.db.add(RefreshToken(token=refresh_token, user_id=user.id))
         self.db.commit()
@@ -118,8 +118,8 @@ class AuthController:
         token_in_db.revoked = True
 
         # Yeni token oluştur
-        new_access_token = create_access_token(data={"sub": user.username})
-        new_refresh_token = create_refresh_token(data={"sub": user.username})
+        new_access_token = create_access_token(data={"sub": user.username, "user_id": user.id})
+        new_refresh_token = create_refresh_token(data={"sub": user.username, "user_id": user.id})
 
         # Yeni refresh token DB'ye ekle
         self.db.add(RefreshToken(token=new_refresh_token, user_id=user.id))

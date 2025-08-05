@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.models import OAuth2 as OAuth2Model, OAuthFlows as OAuthFlowsModel, SecuritySchemeType
 from fastapi.openapi.utils import get_openapi
-from app.routers import auth_router, puzzle_router, role_router
+from app.routers import auth_router, role_router, game_router
 from app.auth_middleware import AuthMiddleware  # senin middleware'in
 
 app = FastAPI(
@@ -22,8 +22,8 @@ app.add_middleware(
 )
 app.add_middleware(AuthMiddleware)
 app.include_router(auth_router.router, prefix="/auth", tags=["auth"])
-app.include_router(puzzle_router.router, prefix="/puzzles", tags=["puzzles"])
 app.include_router(role_router.router, tags=["Roles"])
+app.include_router(game_router.router, prefix="/games", tags=["games"])
 
 # OpenAPI (Swagger) dokümantasyonuna security scheme ekleme
 def custom_openapi():
