@@ -134,7 +134,7 @@ class GameController:
         base_score = 1000
         
         # Zaman cezası - dakika bazında hesapla (daha makul)
-        minutes = time_spent // 30
+        minutes = time_spent // 20
         time_penalty = min(minutes * 100, 400)  # Maksimum 400 puan ceza
 
         # Deneme cezası - progresif artış
