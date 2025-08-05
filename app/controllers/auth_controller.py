@@ -78,10 +78,11 @@ class AuthController:
             value=access_token,
             httponly=True,
             secure=False,  # Üretimde HTTPS kullanıyorsanız True olmalı
-            samesite="Lax", # CSRF koruması için önerilen ayar
+            samesite="Lax", # CORS istekleri için None gerekebilir
             max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60,
             path="/" # Cookie'nin geçerli olacağı yol
         )
+        # Refresh token'ı HTTP-Only cookie olarak ayarla
         # Refresh token'ı HTTP-Only cookie olarak ayarla
         response.set_cookie(
             key="refresh_token",
@@ -146,5 +147,5 @@ class AuthController:
             path="/"
         )
 
-        return {"message": "Tokens refreshed successfully"}
+        return {"message": "Tokens refreshed successfully", "access_token": new_access_token}
 

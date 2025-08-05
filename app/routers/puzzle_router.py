@@ -1,6 +1,8 @@
 # routers/puzzle_router.py
 from app.models.user_model import User
 from fastapi import APIRouter, Depends, HTTPException, status, Request
+import logging
+logger = logging.getLogger(__name__)
 from sqlalchemy.orm import Session
 from typing import List
 from app.database import SessionLocal
@@ -21,7 +23,10 @@ def get_puzzle_controller(db: Session = Depends(get_db)) -> PuzzleController:
 
 def require_admin(request: Request):
     user = request.state.user
-    if not user or not any(role.name == "admin" for role in user.roles):
+    if not user:
+        logger.warning("[require_admin] No user in request.state.user")
+    if not user or not getattr(user, "roles", None) or not any(role.name == "admin" for role in user.roles):
+        logger.warning(f"[require_admin] User is not admin or roles missing: {getattr(user, 'username', None)}")
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin access required")
     return user
 
