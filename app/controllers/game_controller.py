@@ -22,7 +22,7 @@ class GameController:
         return game
 
     def list_games(self):
-        return self.db.query(Game).all()
+        return self.db.query(Game).order_by(Game.id.asc()).all()
 
     def get_game(self, game_id: int):
         game = self.db.query(Game).filter(Game.id == game_id).first()
@@ -133,7 +133,6 @@ class GameController:
 
         base_score = 1000
         
-        # Zaman cezası - dakika bazında hesapla (daha makul)
         minutes = time_spent // 20
         time_penalty = min(minutes * 100, 400)  # Maksimum 400 puan ceza
 
